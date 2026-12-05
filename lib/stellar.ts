@@ -1,5 +1,5 @@
 import { Network } from '@/types'
-import { StrKey, scValToNative, xdr } from '@stellar/stellar-sdk'
+import { Horizon, StrKey, scValToNative, xdr } from '@stellar/stellar-sdk'
 
 const HORIZON_DEFAULTS: Record<Network, string> = {
   mainnet: 'https://horizon.stellar.org',
@@ -25,14 +25,6 @@ function validOverride(value: string | undefined): string | undefined {
     return undefined
   }
 }
-// Used by explorerTxUrl and explorerContractUrl; was referenced but never defined (#659).
-export const HORIZON_URLS: Record<Network, string> = DEFAULT_HORIZON_URLS
-
-const mainnetRpcUrl =
-  process.env.NEXT_PUBLIC_SOROBAN_RPC_URL_MAINNET ||
-  process.env.NEXT_PUBLIC_SOROBAN_RPC_URL ||
-  'https://mainnet.sorobanrpc.com'
-
 function horizonUrl(network: Network): string {
   const specific = validOverride(
     process.env[`NEXT_PUBLIC_HORIZON_URL_${network.toUpperCase()}`]
@@ -155,20 +147,12 @@ export function explorerContractUrl(
 
 /** Abbreviate a long identifier for display. */
 /**
- * Abbreviate a long identifier for display.
- *
- * @param id - Full identifier string.
- * @param chars - Number of leading/trailing characters to keep (default `8`).
- * @returns The identifier unchanged when short enough, otherwise
- *   `${first}...${last}`.
- */
-/**
  * Native XLM balance for a Stellar account. Contract (C...) addresses have no
  * Horizon account record, so they resolve to null (#649).
  */
 export async function fetchNativeBalance(network: Network, accountId: string): Promise<string | null> {
   if (!StrKey.isValidEd25519PublicKey(accountId)) return null
-  const server = new Horizon.Server(DEFAULT_HORIZON_URLS[network])
+  const server = new Horizon.Server(HORIZON_URLS[network])
   const account = await server.accounts().accountId(accountId).call()
   const native = account.balances.find((balance) => balance.asset_type === 'native')
   return native?.balance ?? null
@@ -200,8 +184,6 @@ export function isValidAccountId(id: string): boolean {
 export type ContractIdValidationResult =
   | { valid: true }
   | { valid: false; reason: 'format' | 'checksum'; message: string }
-
-const CONTRACT_ID_FORMAT = /^C[A-Z2-7]{55}$/
 
 /**
  * Validate a Stellar contract ID (StrKey `C...`).
@@ -483,35 +465,5 @@ export async function fetchContractEvents(
     return eventsResult(events, latestLedger)
   } catch (err) {
     return eventsResult([], null, err instanceof Error ? err.message : String(err))
-  try {
-    if (StrKey.isValidContract(id)) {
-      return { valid: true }
-    }
-    return {
-      valid: false,
-      reason: 'checksum',
-      message: 'Contract ID checksum is invalid. Check for a typo.',
-    }
-  } catch {
-    return {
-      valid: false,
-      reason: 'checksum',
-      message: 'Contract ID checksum is invalid. Check for a typo.',
-    }
-  }
-}
-
-/**
- * Validate a URL for use as a webhook endpoint.
- *
- * @param url - Candidate URL string.
- * @returns `true` only for valid HTTPS URLs.
- */
-export function isValidUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url)
-    return parsed.protocol === 'https:'
-  } catch {
-    return false
   }
 }

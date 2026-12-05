@@ -49,7 +49,7 @@ const descriptions: Record<AlertRuleType, string> = {
 
 let tooltipIdCounter = 0
 
-export default function AlertRuleBadge({ type, asset }: AlertRuleBadgeProps) {
+export default function AlertRuleBadge({ type, asset, name }: AlertRuleBadgeProps) {
   const [showTooltip, setShowTooltip] = useState(false)
   const [tooltipId] = useState(() => `alert-rule-tooltip-${++tooltipIdCounter}`)
 

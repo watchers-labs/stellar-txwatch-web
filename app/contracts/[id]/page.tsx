@@ -1,11 +1,13 @@
 'use client'
 
-import { useEffect, useState, useMemo, useRef } from 'react'
+import { useEffect, useState, useMemo, useRef, type KeyboardEvent } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { WatchedContract, AlertPayload, AlertRule, Network } from '@/types'
 import {
   getContract,
   deleteContract,
+  deleteAlerts,
   getAlerts,
   saveContract,
   restoreContract,
@@ -24,17 +26,12 @@ import {
 } from '@/lib/stellar'
 import { formatDate, formatRuleSummary, formatRelativeTime } from '@/lib/format'
 import { sendTestWebhook } from '@/lib/api'
-import { useEffect, useState, useMemo, type KeyboardEvent } from 'react'
-import { useRouter } from 'next/navigation'
-import { WatchedContract, AlertPayload, AlertRule } from '@/types'
-import { getContract, deleteContract, deleteAlerts, getAlerts, saveContract } from '@/lib/storage'
-import { truncateId, explorerContractUrl, isValidUrl } from '@/lib/stellar'
-import { formatDate, formatRuleSummary, formatRelativeTime } from '@/lib/format'
 import { useAnalytics } from '@/hooks/useAnalytics'
 import { useExplorerPreference } from '@/hooks/useExplorerPreference'
 import { useToastOptional } from '@/components/ToastProvider'
 import { useTimezoneOptional } from '@/components/TimezoneProvider'
 import { useContracts } from '@/hooks/useContracts'
+import { useRecentlyViewed } from '@/hooks/useRecentlyViewed'
 import SyncIndicator from '@/components/SyncIndicator'
 import NetworkBadge from '@/components/NetworkBadge'
 import AlertRuleBadge from '@/components/AlertRuleBadge'
@@ -51,6 +48,7 @@ import { MAX_NOTES_LENGTH } from '@/lib/constants'
 import EditRulesModal from '@/components/EditRulesModal'
 import DeleteContractModal from '@/components/DeleteContractModal'
 import ClearHistoryModal from '@/components/ClearHistoryModal'
+import CopyRulesModal from '@/components/CopyRulesModal'
 import ContractDetailLoading from './loading'
 
 const LEDGERS_PER_DAY = 17280
@@ -123,6 +121,7 @@ export default function ContractDetailPage({ params }: { params: { id: string } 
   const tzFormatDate = timezone?.formatDate ?? formatDate
   const isoString = timezone?.isoString ?? ((timestamp: number) => new Date(timestamp).toISOString())
   const explorer = useExplorerPreference()
+  const { recordView } = useRecentlyViewed()
   const { syncStatus, lastSyncedAt } = useContracts()
 
   const [contract, setContract] = useState<WatchedContract | null>(null)
@@ -133,6 +132,7 @@ export default function ContractDetailPage({ params }: { params: { id: string } 
   const [showClearHistory, setShowClearHistory] = useState(false)
   const [showEditDetails, setShowEditDetails] = useState(false)
   const [showEditRules, setShowEditRules] = useState(false)
+  const [showCopyRules, setShowCopyRules] = useState(false)
   const [editedRules, setEditedRules] = useState<AlertRule[]>([])
   const [searchHash, setSearchHash] = useState('')
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
@@ -205,16 +205,6 @@ export default function ContractDetailPage({ params }: { params: { id: string } 
     return () => clearInterval(interval)
   }, [contract?.created_at])
 
-
-  // Explorer preference
-  const [explorer, setExplorer] = useState<ExplorerId>('stellar-expert')
-
-  useEffect(() => {
-    setExplorer(getSettings().explorer as ExplorerId)
-    return onSettingsChange(() => {
-      setExplorer(getSettings().explorer as ExplorerId)
-    })
-  }, [])
 
   // Contract instance TTL state
   const [liveUntilLedgerSeq, setLiveUntilLedgerSeq] = useState<number | null>(null)
@@ -559,19 +549,22 @@ export default function ContractDetailPage({ params }: { params: { id: string } 
   }
 
   if (contractNotFound) {
-    notFound()
+    return (
+      <div className="max-w-4xl mx-auto py-16 text-center">
+        <h1 className="text-2xl font-bold text-zinc-100">Contract not found</h1>
+        <p className="mt-2 text-sm text-zinc-400">
+          This contract may have been deleted or the link is invalid.
+        </p>
+        <Link href="/contracts" className="mt-6 inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">
+          Back to contracts
+        </Link>
+      </div>
+    )
   }
 
   if (!contract) return <ContractDetailLoading />
 
   const isPaused = contract.enabled === false
-
-  function handleToggleEnabled() {
-    if (!contract) return
-    const updated: WatchedContract = { ...contract, enabled: contract.enabled === false, updated_at: Date.now() }
-    saveContract(updated)
-    setContract(updated)
-  }
 
   const isMainnet = contract.network === 'mainnet'
   const canDelete = !isMainnet || deleteConfirmText === contract.label

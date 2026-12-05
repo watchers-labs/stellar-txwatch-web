@@ -188,7 +188,10 @@ export interface EncryptedExportEnvelope {
 const PBKDF2_ITERATIONS = 100_000;
 
 function bufToBase64(buf: ArrayBuffer): string {
-  return btoa(String.fromCharCode(...new Uint8Array(buf)));
+  let binary = ''
+  const bytes = new Uint8Array(buf)
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i])
+  return btoa(binary)
 }
 
 function base64ToBuf(b64: string): ArrayBuffer {
@@ -198,7 +201,7 @@ function base64ToBuf(b64: string): ArrayBuffer {
   return bytes.buffer;
 }
 
-async function deriveKey(password: string, salt: Uint8Array): Promise<CryptoKey> {
+async function deriveKey(password: string, salt: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
   const keyMaterial = await crypto.subtle.importKey(
     'raw',
     new TextEncoder().encode(password),

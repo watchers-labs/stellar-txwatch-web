@@ -1,6 +1,9 @@
 import Link from 'next/link'
 import { NetworkFilter, SortOption, ViewMode } from '@/hooks/useContractListState'
 import { Network } from '@/types'
+import { NEW_CONTRACT_SHORTCUT_LABEL } from '@/components/NewContractShortcut'
+
+export type DisplayMode = 'grid' | 'list'
 
 const NETWORK_FILTERS: { value: Network; label: string }[] = [
   { value: 'mainnet', label: 'Mainnet' },
@@ -32,6 +35,11 @@ interface ContractListToolbarProps {
   resultCount: number
   allVisibleSelected: boolean
   onToggleSelectAll: () => void
+  /** Debounced search still flushing — shows the pending spinner (#678) */
+  isSearchPending?: boolean
+  /** Enable infinite scroll in the flat view instead of pagination */
+  infiniteScroll?: boolean
+  onInfiniteScrollChange?: (enabled: boolean) => void
 }
 
 export default function ContractListToolbar({
@@ -50,6 +58,9 @@ export default function ContractListToolbar({
   resultCount,
   allVisibleSelected,
   onToggleSelectAll,
+  isSearchPending = false,
+  infiniteScroll = false,
+  onInfiniteScrollChange,
 }: ContractListToolbarProps) {
   return (
     <>

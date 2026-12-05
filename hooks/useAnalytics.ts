@@ -17,6 +17,7 @@ export type AnalyticsEventName =
   | 'rule_edit_cancelled'
   | 'rule_added'
   | 'rule_removed'
+  | 'webhook_url_updated'
   | 'web_vital'
 
 export interface AnalyticsEventProperties {

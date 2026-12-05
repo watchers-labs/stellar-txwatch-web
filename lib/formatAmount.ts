@@ -26,24 +26,14 @@ export function formatAmount(
   stroops = false,
   decimals?: number,
 ): string {
-  const num = typeof raw === 'string' ? parseFloat(raw) : raw
+  const num = raw == null ? NaN : typeof raw === 'string' ? parseFloat(raw) : raw
   if (!isFinite(num)) return `— ${labelFor(asset)}`
 
   // When `stroops` is set the caller is passing raw base units. An explicit
   // `decimals` value is the token's base-unit exponent, so it is the divisor.
-  const baseUnitExponent = resolveDecimals(asset, decimals)
+  const baseUnitExponent = resolveDecimals(asset, decimals ?? undefined)
   const value = stroops ? num / 10 ** baseUnitExponent : num
   return `${value.toFixed(baseUnitExponent)} ${labelFor(asset)}`
-  // A missing amount renders as a dash, never as "NaN" (#647).
-  const num = raw == null ? NaN : typeof raw === 'string' ? parseFloat(raw) : raw;
-  if (!isFinite(num)) return `— ${asset}`;
-  const resolvedDecimals =
-    decimals !== undefined && isFinite(decimals) && decimals >= 0
-      ? Math.floor(decimals)
-      : ASSET_DECIMALS[asset.toUpperCase()] ?? DEFAULT_DECIMALS;
-  const value    = stroops ? num / 1e7 : num;
-  const label    = asset === 'native' ? 'XLM' : asset.toUpperCase();
-  return `${value.toFixed(resolvedDecimals)} ${label}`;
 }
 
 export function formatAmountValue(

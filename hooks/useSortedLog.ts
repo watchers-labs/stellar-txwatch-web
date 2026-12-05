@@ -6,6 +6,7 @@ export type SortField = 'timestamp' | 'delivery_status';
 export interface SortableEntry {
   timestamp: string | number;
   delivery_status?: string;
+  transaction_hash?: string;
 }
 
 export interface UseSortedLogReturn<T extends SortableEntry> {

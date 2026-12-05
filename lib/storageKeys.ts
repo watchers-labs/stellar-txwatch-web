@@ -29,6 +29,10 @@ export const STORAGE_KEYS = {
   ONBOARDING_COMPLETED: 'txwatch_onboarding_completed',
   /** localStorage — recently viewed contract ids (up to 5, newest first) */
   RECENTLY_VIEWED: 'txwatch_recently_viewed',
+  /** localStorage — contract list display mode ('grid' | 'list') */
+  CONTRACT_DISPLAY_MODE: 'txwatch_contract_display_mode',
+  /** localStorage — whether the flat contract list uses infinite scroll */
+  CONTRACT_INFINITE_SCROLL: 'txwatch_contract_infinite_scroll',
 } as const
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS]

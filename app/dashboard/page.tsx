@@ -7,6 +7,7 @@ import ContractCard from '@/components/ContractCard'
 import EmptyState from '@/components/EmptyState'
 import NetworkBadge from '@/components/NetworkBadge'
 import ApiModeBadge from '@/components/ApiModeBadge'
+import NetworkPie from '@/components/NetworkPie'
 import { Network } from '@/types'
 
 export default function DashboardPage() {

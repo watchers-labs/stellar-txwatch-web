@@ -4,8 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { WatchedContract, Network } from '@/types'
-import { getContracts, deleteContracts, saveContract } from '@/lib/storage'
-import { getContracts, deleteContract, saveContract, getTodayAlertCount } from '@/lib/storage'
+import { getContracts, deleteContracts, getTodayAlertCount } from '@/lib/storage'
 import { STORAGE_KEYS } from '@/lib/storageKeys'
 import { importContractsFromCsv, type CsvImportResult } from '@/lib/contractCsv'
 import { useContractListState } from '@/hooks/useContractListState'
@@ -18,6 +17,7 @@ import BulkActionBar from '@/components/BulkActionBar'
 import { exportSelectedContractsAsBlob } from '@/lib/exportStorage'
 import EmptyState from '@/components/EmptyState'
 import NetworkBadge from '@/components/NetworkBadge'
+import { NEW_CONTRACT_SHORTCUT_LABEL } from '@/components/NewContractShortcut'
 
 const NETWORK_LABELS: Record<Network, string> = {
   mainnet: 'Mainnet',
@@ -132,13 +132,17 @@ export default function ContractsPage() {
     if (stored === 'list' || stored === 'grid') {
       setDisplayMode(stored)
     }
+    const storedScroll = localStorage.getItem(STORAGE_KEYS.CONTRACT_INFINITE_SCROLL)
+    if (storedScroll === 'true') {
+      setInfiniteScrollEnabled(true)
+    }
     setMounted(true)
   }, [])
 
   // Reset infinite scroll when the filtered/sorted dataset changes
   useEffect(() => {
     resetScroll()
-  }, [list.search, list.networkFilter, list.sortBy, resetScroll])
+  }, [list.search, list.networkFilters, list.sortBy, resetScroll])
 
   // Check for a recently-created contract id in sessionStorage and highlight it once
   useEffect(() => {
@@ -159,6 +163,15 @@ export default function ContractsPage() {
     setDisplayMode(mode)
     try {
       localStorage.setItem(STORAGE_KEYS.CONTRACT_DISPLAY_MODE, mode)
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  const handleInfiniteScrollChange = (enabled: boolean) => {
+    setInfiniteScrollEnabled(enabled)
+    try {
+      localStorage.setItem(STORAGE_KEYS.CONTRACT_INFINITE_SCROLL, String(enabled))
     } catch {
       // ignore storage errors
     }
@@ -264,6 +277,8 @@ export default function ContractsPage() {
         onViewModeChange={list.setViewMode}
         displayMode={displayMode}
         onDisplayModeChange={handleDisplayModeChange}
+        infiniteScroll={infiniteScrollEnabled}
+        onInfiniteScrollChange={handleInfiniteScrollChange}
         hasAnyContracts={hasAnyContracts}
         resultCount={list.filtered.length}
         allVisibleSelected={list.allVisibleSelected}
@@ -330,7 +345,7 @@ export default function ContractsPage() {
 
       {/* Recently Viewed section — shown when there are contracts and the user
           has visited at least one detail page this session */}
-      {hasAnyContracts && recentIds.length > 0 && !list.search && list.networkFilter === 'all' && (() => {
+      {hasAnyContracts && recentIds.length > 0 && !list.search && list.networkFilters.length === 0 && (() => {
         const recentContracts = recentIds
           .map((id) => allContracts.find((c) => c.id === id))
           .filter((c): c is WatchedContract => c !== undefined)
@@ -373,11 +388,9 @@ export default function ContractsPage() {
       ) : !hasFilteredContracts ? (
         <EmptyState
           title={list.search.trim() ? 'No contracts match your search' : 'No contracts found'}
-          description="No contracts match the active search or network filter. Try clearing the search or selecting a different network."
-          title={search.trim() ? 'No contracts match your search' : 'No contracts found'}
           description={
-            search.trim()
-              ? `No contracts match "${search.trim()}" with the current network filter. Clear the search to see more.`
+            list.search.trim()
+              ? `No contracts match "${list.search.trim()}" with the current network filter. Clear the search to see more.`
               : 'No contracts match the active network filter. Try selecting a different network.'
           }
           action={

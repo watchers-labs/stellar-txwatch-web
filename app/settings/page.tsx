@@ -1,9 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { getApiKey, setApiKey, clearApiKey } from '@/lib/storage'
 import { getApiKey, setApiKey, clearApiKey, getSettings, saveSettings } from '@/lib/storage'
-import { testApiConnection } from '@/lib/api'
 import { EXPLORERS, ExplorerId } from '@/lib/stellar'
 import Toast from '@/components/Toast'
 
@@ -52,6 +50,8 @@ export default function SettingsPage() {
   const testAbortRef = useRef<AbortController | null>(null)
 
   const [explorer, setExplorerState] = useState<ExplorerId>('stellar-expert')
+  const [soundEnabled, setSoundEnabled] = useState(false)
+  const [pushEnabled, setPushEnabled] = useState(false)
 
   const apiConfigured = !!process.env.NEXT_PUBLIC_API_URL
 
@@ -64,6 +64,8 @@ export default function SettingsPage() {
     }
     const settings = getSettings()
     setExplorerState(settings.explorer)
+    setSoundEnabled(!!settings.soundNotification)
+    setPushEnabled(!!settings.pushNotification)
     setMounted(true)
   }, [])
 

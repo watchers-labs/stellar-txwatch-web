@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { NetworkSchema, AlertRuleTypeSchema } from '@/lib/schemas'
 import {
   NetworkSchema,
   AlertRuleTypeSchema,
@@ -80,8 +79,6 @@ export interface WatchedContract {
   notes?: string
   /** Optional secondary webhook endpoint used as a fallback. */
   fallback_webhook_url?: string
-  /** When `false`, monitoring is paused for this contract (webhook alerts are not sent). Defaults to `true`/enabled when absent. */
-  enabled?: boolean
 }
 
 export type DeliveryStatus = 'delivered' | 'retrying' | 'failed'

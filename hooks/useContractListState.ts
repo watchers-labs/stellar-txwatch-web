@@ -69,8 +69,15 @@ export function contractListReducer(
     // A new search or network filter drops the selection so bulk actions never hit hidden rows (#658)
     case 'setSearch':
       return { ...state, search: action.search, page: 1, selectedIds: [] }
-    case 'setNetworkFilter':
-      return { ...state, networkFilter: action.networkFilter, page: 1, selectedIds: [] }
+    case 'setNetworkFilters':
+      return { ...state, networkFilters: action.networks, page: 1, selectedIds: [] }
+    case 'toggleNetworkFilter': {
+      const next =
+        state.networkFilters.includes(action.network) ?
+          state.networkFilters.filter((n) => n !== action.network)
+          : [...state.networkFilters, action.network]
+      return { ...state, networkFilters: next, page: 1, selectedIds: [] }
+    }
     case 'setSortBy':
       return { ...state, sortBy: action.sortBy }
     case 'setViewMode':
@@ -185,8 +192,8 @@ export function useContractListState(contracts: WatchedContract[], initialSearch
   }, [state.search])
 
   const filtered = useMemo(
-    () => filterContracts(contracts, state.networkFilter, debouncedSearch),
-    [contracts, state.networkFilter, debouncedSearch]
+    () => filterContracts(contracts, state.networkFilters, debouncedSearch),
+    [contracts, state.networkFilters, debouncedSearch]
   )
   const sorted = useMemo(() => sortContractList(filtered, state.sortBy), [filtered, state.sortBy])
   const totalPages = getTotalPages(sorted.length)
@@ -199,11 +206,6 @@ export function useContractListState(contracts: WatchedContract[], initialSearch
       dispatch({ type: 'setPage', page: totalPages })
     }
   }, [state.page, totalPages])
-
-  useEffect(() => {
-    options?.onPageChange?.(state.page)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.page])
 
   // Drop selections for contracts that no longer exist
   useEffect(() => {
